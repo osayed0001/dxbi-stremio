@@ -21,7 +21,6 @@ final class PlayerHost: UIHostingController<AnyView> {
     @MainActor
     static func show(_ playback: Playback, stremio: Stremio) {
         if let old = shown {
-            if let page, page.superview === old.view { PageBox.bringBack(page) }
             old.dismiss(animated: false)
         }
         let host = PlayerHost(rootView: AnyView(PlayerScreen(playback: playback).environment(stremio).preferredColorScheme(.dark)))
@@ -50,7 +49,7 @@ final class PlayerHost: UIHostingController<AnyView> {
         }
         // (sideways only once the player is there to be sideways)
         AppDelegate.orientations = .landscape
-        if let page { PageBox.lend(page, to: host.view) }
+        if let page, let window = scene.keyWindow { PageBox.lend(page, to: window) }
         top.present(host, animated: true)
     }
 
@@ -61,8 +60,8 @@ final class PlayerHost: UIHostingController<AnyView> {
         AppDelegate.orientations = .portrait
         let presenter = host.presentingViewController
         host.dismiss(animated: true) {
-            // the page back under the app's screens, unless another player has it already
-            if let page, page.superview === host.view { PageBox.bringBack(page) }
+            // the page back under the app's screens, unless another player is showing (it keeps it)
+            if let page, shown == nil { PageBox.bringBack(page) }
             presenter?.setNeedsUpdateOfSupportedInterfaceOrientations()
             (presenter?.view.window?.windowScene)?.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait)) { _ in }
         }

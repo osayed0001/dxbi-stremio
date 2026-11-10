@@ -118,7 +118,10 @@ final class Playback: Identifiable {
         mpv.onLoaded = { [weak self] in self?.loaded() }
         mpv.onEnd = { [weak self] ended, error in
             guard let self else { return }
-            if ended { self.finish(ended: true, next: self.nextTitle != nil && self.upNextSeconds > 0) }
+            // Played to the end without Up Next pressed: it closes (the episode is marked watched,
+            // and its page picks the next one). Up Next has no countdown here, so going on by itself
+            // would come as a surprise
+            if ended { self.finish(ended: true, next: false) }
             else { self.finish(ended: false, error: error) }
         }
         let headers = (payload.object("headers") ?? [:]).compactMapValues { $0 as? String }

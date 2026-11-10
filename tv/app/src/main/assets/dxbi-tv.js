@@ -892,6 +892,10 @@
       }
       handoff = null;
       const link = next && await nextLinkFor(await playerState());
+      // Stremio saves the finished one (its watched tag, Continue Watching on the next episode) as
+      // its player closes. Going straight on to the next episode's player, it never closed: the
+      // next one loaded over it, and the watched tag was lost
+      if (phone && finished && link && /^#\/player\//.test(link)) dispatch({ action: "Unload" });
       console.info("[dx.bi TV] player closed", JSON.stringify({ videoId, timeMs, durationMs, ended, next, finished, link: link || null }));
       if (link) location.replace(link);
       else history.back();

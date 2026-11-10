@@ -200,8 +200,13 @@ final class PageBox: UIView {
         addSubview(webView)
     }
 
-    /** Under the player's picture (kept the size it was, so the page isn't laid out again) */
+    /**
+     * In the window, behind everything: the player's screen (all black) covers it. (Inside the
+     * player's screen it showed through the picture, a faint grey band over the left of the video.)
+     * It keeps the size it was, so the page isn't laid out again
+     */
     static func lend(_ webView: WKWebView, to view: UIView) {
+        guard webView.superview !== view else { return }
         let size = webView.bounds.size
         webView.autoresizingMask = []
         webView.frame = CGRect(origin: .zero, size: size.width > 0 ? size : CGSize(width: 400, height: 800))

@@ -18,6 +18,9 @@ struct PlayerScreen: View {
     @State private var unlockShown = false
     @State private var hideTask: Task<Void, Never>?
     @State private var seekPreview: Double?
+    /** Sliding across the picture: where it started, and whether it was paused (it pauses while the finger's down) */
+    @State private var scrubFrom: (position: Double, paused: Bool)?
+    @State private var lastScrubSeek = Date.distantPast
     @State private var heldSpeed: Double?
     @State private var level: (icon: String, value: Double, left: Bool)?
     @State private var scrubbing: Double?
@@ -91,14 +94,26 @@ struct PlayerScreen: View {
             guard !locked, playback.duration > 0 else { return }
             switch phase {
             case .changed:
-                let base = seekPreview ?? playback.position
-                if seekPreview == nil { seekPreview = base }
-                let target = min(max(playback.position + Double(dx / width) * min(playback.duration, 600), 0), playback.duration)
-                // (just where it'll land and the seek bar: the rest of the controls stay away)
+                // Scrubbing: the picture follows the finger, frame by frame (paused meanwhile), about a
+                // minute across the whole screen, so a small move is a frame or two
+                if scrubFrom == nil {
+                    scrubFrom = (playback.position, playback.paused)
+                    if !playback.paused { playback.mpv.pause() }
+                }
+                guard let from = scrubFrom else { return }
+                let target = min(max(from.position + Double(dx / width) * 60, 0), playback.duration)
                 seekPreview = target
+                // (a frame shown at most every 50 ms: each one is an exact seek, decoded from the
+                // keyframe before it)
+                if Date().timeIntervalSince(lastScrubSeek) > 0.05 {
+                    lastScrubSeek = Date()
+                    playback.mpv.scrub(to: target)
+                }
             default:
                 if let target = seekPreview { playback.mpv.seek(to: target) }
+                if let from = scrubFrom, !from.paused { playback.mpv.play() }
                 seekPreview = nil
+                scrubFrom = nil
             }
         }
         h.slide = { phase, dy, left in
@@ -257,9 +272,10 @@ struct PlayerScreen: View {
                         .padding(.top, 10)
                         .transition(.opacity)
                 }
+                // (scrubbing: just where it is; the picture shows the rest)
                 if let preview = seekPreview {
-                    Text("\(time(preview))  (\(preview >= playback.position ? "+" : "−")\(time(abs(preview - playback.position))))")
-                        .font(.title3.weight(.semibold)).monospacedDigit()
+                    Text(time(preview))
+                        .font(.headline).monospacedDigit()
                         .padding(.horizontal, 18).padding(.vertical, 10)
                         .dxGlass(in: .capsule)
                         .padding(.top, 10)

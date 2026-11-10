@@ -158,6 +158,11 @@ final class MPV {
     func pause() { paused = true; property("pause", "yes"); onChange?() }
     func toggle() { paused ? play() : pause() }
     func seek(to seconds: Double) { command(["seek", String(format: "%.3f", max(0, seconds)), "absolute+exact"]) }
+    /**
+     * Scrubbing: an exact seek that doesn't wait (a newer one takes over from one still decoding),
+     * so the picture keeps up with the finger
+     */
+    func scrub(to seconds: Double) { command(["seek", String(format: "%.3f", max(0, seconds)), "absolute+exact"], wait: false) }
     func seek(by seconds: Double) { command(["seek", String(format: "%.3f", seconds), "relative+exact"]) }
     func setSpeed(_ rate: Double) { property("speed", String(format: "%.2f", rate)) }
     func select(_ type: String, _ id: Int?) { property(type == "audio" ? "aid" : "sid", id.map(String.init) ?? "no") }
